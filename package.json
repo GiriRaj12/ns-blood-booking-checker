@@ -1,0 +1,12 @@
+{
+  "name": "ns-health-appointment-monitor",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Checks NS Health booking availability and emails alerts.",
+  "scripts": {
+    "monitor": "node src/monitor.js"
+  },
+  "dependencies": {
+    "nodemailer": "^6.10.1"
+  }
+}

@@ -1,0 +1,56 @@
+name: NS Health Appointment Monitor
+
+on:
+  schedule:
+    # GitHub scheduled workflows use UTC. Runs every 15 minutes.
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ns-health-monitor
+  cancel-in-progress: false
+
+jobs:
+  check-availability:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Check NS Health availability
+        id: monitor
+        continue-on-error: true
+        run: npm run monitor
+        env:
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
+
+      - name: Save notification state
+        if: always()
+        run: |
+          if [[ -n "$(git status --porcelain state.json)" ]]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add state.json
+            git commit -m "Update appointment monitor state"
+            git push
+          fi
+
+      - name: Mark workflow failed if monitor failed
+        if: steps.monitor.outcome == 'failure'
+        run: exit 1
